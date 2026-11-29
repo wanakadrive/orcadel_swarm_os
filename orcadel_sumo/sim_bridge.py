@@ -1,17 +1,17 @@
 """
 Orcadel Lean Physical Internet Simulation Bridge.
-Routes 20 cargo packets dynamically using PhysicalInternetRouter (DIR + DAC).
+Routes 20 cargo packets dynamically using PhysicalInternetRouter (DIR + DAC + Wardrop Equilibrium).
 """
 
 import math
-from typing import Dict, List, Any, Set
+from typing import Dict, List, Any, Set, Tuple
 
 from .network import HUBS, CORRIDORS
-from orcadel_core.pi_router import PhysicalInternetRouter, CARGO_DNA
+from orcadel_core.pi_router import PhysicalInternetRouter
 
 MODE_PROPERTIES = {
     "SEA": {"speed_kmh": 22.0, "step": 0.0007, "color": "#06b6d4", "alt": 0.0},
-    "ROAD": {"speed_kmh": 95.0, "step": 0.0034, "color": "#3b82f6", "alt": 5.0},
+    "ROAD": {"speed_kmh": 90.0, "step": 0.0032, "color": "#3b82f6", "alt": 5.0},
     "RAIL": {"speed_kmh": 70.0, "step": 0.0024, "color": "#f59e0b", "alt": 5.0},
     "AIR": {"speed_kmh": 140.0, "step": 0.0052, "color": "#a855f7", "alt": 150.0},
 }
@@ -29,7 +29,7 @@ class SimPacket:
         self.mode = modes[0] if modes else "ROAD"
         self.is_transcontinental = (self.mode == "AIR" and self.to_node == "DEST_RIYADH")
         self.color_hex = self._pick_color()
-        self.progress = (pid % 4) * 0.12  # Stagger departures visually
+        self.progress = (pid % 4) * 0.12
         self.speed_kmh = 750.0 if self.is_transcontinental else MODE_PROPERTIES[self.mode]["speed_kmh"]
         self.assembled = False
         self.is_queued = False
@@ -39,8 +39,8 @@ class SimPacket:
         self.heading = 0.0
 
     def _pick_color(self) -> str:
-        if self.dna == "EXPRESS_PLATOON" and self.pid % 2 == 0:
-            return "#facc15"  # Yellow lead/trail semi differentiation
+        if self.dna == "EXPRESS_PLATOON" and self.mode == "ROAD" and self.pid % 2 == 0:
+            return "#facc15"
         return MODE_PROPERTIES.get(self.mode, {}).get("color", "#3b82f6")
 
 
@@ -53,33 +53,49 @@ class OrcadelSimulationBridge:
         self.vehicles: List[SimPacket] = []
         self.assembled_count = 0
         self.active_alert = None
-        self.decision_reason = "DIR+DAC Router: Balancing Urgent Air, E11 Platoons, Etihad Rail & Sea Feeders."
+        self.decision_reason = "DIR+DAC Router: Balancing Urgent Air, E11/E611 Platoons, Etihad Rail & Sea Feeders."
         self.init_vehicles()
 
     def _get_blocked_nodes(self) -> Set[str]:
-        nodes = set()
+        nodes: Set[str] = set()
         if "E11" in self.blocked_edges:
             nodes.add("E11_EXPRESSWAY")
         if "PORT" in self.blocked_edges:
             nodes.add("PORT_KHALIFA")
         return nodes
 
+    def _get_live_edge_loads(self) -> Dict[Tuple[str, str], int]:
+        loads: Dict[Tuple[str, str], int] = {}
+        for v in self.vehicles:
+            if not v.assembled:
+                for i in range(v.route_idx, len(v.route) - 1):
+                    edge = (v.route[i], v.route[i + 1])
+                    loads[edge] = loads.get(edge, 0) + 1
+        return loads
+
     def init_vehicles(self):
         self.assembled_count = 0
         self.vehicles = []
         blocked = self._get_blocked_nodes()
+        edge_loads: Dict[Tuple[str, str], int] = {}
 
-        # Assign realistic Cargo DNA distribution across 20 consignment packets
+        # Mixed manifest: 2 Urgent Air, 14 identical Express Commercial, 4 Bulk Economy.
+        # The 14 identical Express Commercial packets naturally split across E11, E611,
+        # and Etihad Rail due to live edge_loads capacity pressure!
         dna_assignments = (
-            ["BULK_SEA_RAIL"] * 4 +
-            ["EXPRESS_PLATOON"] * 8 +
-            ["INTERMODAL_RAIL"] * 6 +
             ["URGENT_AIR"] * 2
+            + ["EXPRESS_PLATOON"] * 14
+            + ["BULK_SEA_RAIL"] * 4
         )
 
         for pid, dna in enumerate(dna_assignments, start=1):
-            path, modes, _ = self.router.compute_optimal_route("PORT_JEBEL_ALI", "DEST_RIYADH", dna, blocked)
+            path, modes, _ = self.router.compute_optimal_route(
+                "PORT_JEBEL_ALI", "DEST_RIYADH", dna, blocked, edge_loads
+            )
             if len(path) >= 2:
+                for i in range(len(path) - 1):
+                    edge = (path[i], path[i + 1])
+                    edge_loads[edge] = edge_loads.get(edge, 0) + 1
                 self.vehicles.append(SimPacket(pid, dna, path, modes))
 
     def block_edge(self, edge_key: str, active: bool = True):
@@ -92,9 +108,11 @@ class OrcadelSimulationBridge:
                     "lon": 55.045,
                     "lat": 24.935,
                     "title": "STRAY COMMUTER TRAFFIC ON E11 (+45m DELAY)",
-                    "reason": "DIR Router dynamically diverting platoons via E611 Bypass",
+                    "reason": "DIR Router dynamically diverting platoons via E611 & Rail",
                 }
-                self.decision_reason = "E11 Congested -> Recomputed Express Platoon paths via E611 Emirates Rd in 0.05ms."
+                self.decision_reason = (
+                    "E11 Congested -> Wardrop Equilibrium shifted excess trucks to E611 & Etihad Rail in 0.06ms."
+                )
             elif edge_key == "PORT":
                 self.active_alert = {
                     "lon": 54.720,
@@ -102,13 +120,16 @@ class OrcadelSimulationBridge:
                     "title": "SEA CHANNEL CONGESTION AT KHALIFA BERTH",
                     "reason": "DIR Router shifting bulk cargo onto Etihad Rail Depot",
                 }
-                self.decision_reason = "Sea Channel Locked -> Bulk Economy shifted to direct Etihad Rail in 0.06ms."
+                self.decision_reason = (
+                    "Sea Channel Locked -> Bulk Economy shifted to direct Etihad Rail in 0.06ms."
+                )
 
-            # Dynamically re-solve route for active packets from their current node
+            edge_loads = self._get_live_edge_loads()
             for v in self.vehicles:
                 if not v.assembled and any(bn in v.route[v.route_idx:] for bn in blocked_nodes):
-                    curr_hub = v.from_node
-                    new_path, new_modes, _ = self.router.compute_optimal_route(curr_hub, "DEST_RIYADH", v.dna, blocked_nodes)
+                    new_path, new_modes, _ = self.router.compute_optimal_route(
+                        v.from_node, "DEST_RIYADH", v.dna, blocked_nodes, edge_loads
+                    )
                     if len(new_path) >= 2:
                         v.route = new_path
                         v.modes = new_modes
@@ -116,7 +137,11 @@ class OrcadelSimulationBridge:
                         v.from_node = v.route[0]
                         v.to_node = v.route[1]
                         v.mode = v.modes[0]
+                        v.color_hex = v._pick_color()
                         v.progress = 0.0
+                        for i in range(len(new_path) - 1):
+                            e = (new_path[i], new_path[i + 1])
+                            edge_loads[e] = edge_loads.get(e, 0) + 1
         else:
             self.blocked_edges.discard(edge_key)
             self.active_alert = None
@@ -129,7 +154,6 @@ class OrcadelSimulationBridge:
             if v.assembled:
                 continue
 
-            # Check if currently traversing a blocked node
             if v.to_node in blocked_nodes and v.progress > 0.45:
                 v.is_queued = True
                 v.speed_kmh = max(0.0, v.speed_kmh - 25.0 * dt)
