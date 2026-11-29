@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ORCADEL | Lean Physical Internet Orchestration (DIR + DAC)</title>
+  <link href="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="bg-slate-950 text-slate-100 overflow-hidden font-sans select-none">
+
+  <!-- 3D Cesium Satellite Viewport -->
+  <div id="cesiumContainer" class="absolute inset-0 w-full h-full"></div>
+
+  <!-- FLOATING TOP FLIGHT-DECK -->
+  <header class="absolute top-4 left-4 right-4 h-16 glass-panel rounded-2xl px-6 flex items-center justify-between border border-slate-700/60 z-30 shadow-2xl">
+    <div class="flex items-center space-x-3.5">
+      <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-400/30 flex items-center justify-center text-cyan-400 font-black text-lg">
+        Ω
+      </div>
+      <div>
+        <div class="flex items-center space-x-2">
+          <span class="text-base font-extrabold tracking-tight text-white">ORCADEL</span>
+          <span class="px-2 py-0.5 text-[9px] font-bold rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-mono">
+            DIR + DAC PHYSICAL INTERNET ROUTER
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400">Jebel Ali Port ➔ E11 Highway ➔ Etihad Rail ➔ DWC Airport ➔ Riyadh (950 km)</p>
+      </div>
+    </div>
+
+    <!-- DYNAMIC TRAFFIC & WEATHER VARIABLES -->
+    <div class="flex items-center space-x-2 font-mono text-xs">
+      <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">VARIABLES:</span>
+      <button id="btn-block-e11" onclick="toggleBlock('E11')" class="px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-900/90 text-slate-300 hover:text-white font-bold transition-all flex items-center space-x-1.5 shadow-lg">
+        <span>🚗 STRAY TRAFFIC (E11)</span>
+      </button>
+      <button id="btn-block-port" onclick="toggleBlock('PORT')" class="px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-900/90 text-slate-300 hover:text-white font-bold transition-all flex items-center space-x-1.5 shadow-lg">
+        <span>🚢 CANAL QUEUE</span>
+      </button>
+      <button onclick="clearBlocks()" class="px-2.5 py-1.5 rounded-xl border border-slate-800 bg-slate-900 text-slate-400 hover:text-white text-[10px]">
+        CLEAR VARIABLES
+      </button>
+    </div>
+
+    <!-- CAMERA PRESETS -->
+    <div class="flex items-center space-x-2 font-mono text-xs">
+      <div class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+        <span class="text-slate-400 px-2 text-[10px] font-bold">FLY:</span>
+        <button onclick="flyCamera('global')" class="px-2.5 py-0.5 rounded text-[10px] font-bold text-emerald-400 hover:text-white">GLOBAL ARTERY</button>
+        <button onclick="flyCamera('platoon')" class="px-2.5 py-0.5 rounded text-[10px] font-bold text-cyan-400 hover:text-white">E11 PLATOON</button>
+        <button onclick="flyCamera('port')" class="px-2.5 py-0.5 rounded text-[10px] font-bold text-amber-400 hover:text-white">JEBEL ALI</button>
+        <button onclick="flyCamera('rail')" class="px-2.5 py-0.5 rounded text-[10px] font-bold text-yellow-400 hover:text-white">ETIHAD RAIL</button>
+        <button onclick="flyCamera('dwc')" class="px-2.5 py-0.5 rounded text-[10px] font-bold text-purple-400 hover:text-white">DWC AIR CARGO</button>
+      </div>
+
+      <button onclick="resetSimulation()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-black text-xs hover:brightness-110 shadow-lg shadow-emerald-500/20 active:scale-95 transition-all">
+        RESET 20 PKTS
+      </button>
+    </div>
+  </header>
+
+  <!-- LIVE ROUTING DECISION RATIONALE PILL (TOP-LEFT UNDER HEADER) -->
+  <div class="absolute top-24 left-4 z-20 glass-panel rounded-xl px-4 py-2.5 border border-cyan-500/30 font-mono text-xs max-w-xl shadow-xl">
+    <div class="flex items-center space-x-2 mb-0.5">
+      <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+      <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">LIVE CARGO DNA ROUTING DECISION:</span>
+    </div>
+    <p id="ui-decision-reason" class="text-[11px] text-slate-200 leading-snug">
+      DIR+DAC Router: Balancing Urgent Air, E11 Platoons, Etihad Rail & Sea Feeders.
+    </p>
+  </div>
+
+  <!-- BOTTOM FOOTER: GROUNDED BENCHMARK & COMPUTE EFFICIENCY (NO TRANSACTION COUNTER) -->
+  <footer class="absolute bottom-4 left-4 right-4 h-16 glass-panel rounded-2xl px-6 flex items-center justify-between font-mono text-xs z-30 border border-slate-700/60 shadow-2xl">
+    <div class="flex items-center space-x-8">
+      <div class="flex flex-col">
+        <span class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">LEGACY FTL OPERATORS (20t, 950km):</span>
+        <span class="text-red-400 font-extrabold text-xs">54.5h (32.0h Border/Dwell) • $3,400 ($0.29/ton-mi) • 24.6% Deadhead</span>
+      </div>
+
+      <div class="flex flex-col">
+        <span class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">ORCADEL LEAN PI ORCHESTRATION:</span>
+        <span class="text-emerald-400 font-extrabold text-xs">11.2h (0.0h Dwell) • $1,631 ($0.14/ton-mi) • 3.8% Deadhead • -8.4% Platoon Fuel</span>
+      </div>
+
+      <div class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-black text-xs flex items-center space-x-1.5 shadow-lg">
+        <span>-52.0% COST ($1,769 SAVED)</span>
+        <span>•</span>
+        <span>-79.4% TRANSIT TIME</span>
+      </div>
+    </div>
+
+    <!-- Lean Compute & Fill Rate Metrics -->
+    <div class="flex items-center space-x-6 text-[11px] text-slate-400">
+      <div>CPU ROUTER: <b id="ui-cpu-ms" class="text-cyan-400">0.06 ms (ZERO GPU)</b></div>
+      <div>FILL RATE (DAC): <b class="text-emerald-400">81.4%</b></div>
+      <div>CONVERGED: <b id="ui-assembled" class="text-white">0 / 20 PACKETS</b></div>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

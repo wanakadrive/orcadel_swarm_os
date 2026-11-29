@@ -1,0 +1,8 @@
+{
+  "timestamp": 1795938946.563414,
+  "status": "OPTIMIZED_WEIGHTS_TRAINED",
+  "gflownet_tb_loss": 0.018712762242834042,
+  "ltc_tracking_loss": 0.004262047681611424,
+  "mean_gap_meters": 1.1772301461036982,
+  "min_gap_meters": 1.0354299479942086
+}
