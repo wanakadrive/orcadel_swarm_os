@@ -98,6 +98,16 @@ COMMERCIAL_HUBS: Dict[str, Dict[str, Any]] = {
         "type": "ROAD",
         "color": "#3b82f6",
     },
+    "AL_BATHA_PI_HUB": {
+        "id": "AL_BATHA_PI_HUB",
+        "name": "AL BATHA PI CROSS-DOCK HUB",
+        "lat": 24.1000,
+        "lon": 51.5650,
+        "alt": 5.0,
+        "type": "PI_HUB",
+        "color": "#10b981",
+        "can_recombine": True,
+    },
     "HARADH_JUNCTION": {
         "id": "HARADH_JUNCTION",
         "name": "SAR HARADH JUNCTION (KSA)",
@@ -130,12 +140,14 @@ COMMERCIAL_CORRIDORS: List[Tuple[str, str, str, float, float, float]] = [
     ("E11_EXPRESSWAY", "BATHA_CUSTOMS", "ROAD", 90.0, 0.085, 90.0),
     ("JAFZA_GATE", "E611_BYPASS", "ROAD", 85.0, 0.090, 95.0),
     ("E611_BYPASS", "BATHA_CUSTOMS", "ROAD", 85.0, 0.090, 95.0),
-    ("BATHA_CUSTOMS", "DEST_RIYADH", "ROAD", 90.0, 0.085, 90.0),
+    ("BATHA_CUSTOMS", "AL_BATHA_PI_HUB", "ROAD", 65.0, 0.085, 90.0),
+    ("AL_BATHA_PI_HUB", "DEST_RIYADH", "ROAD", 90.0, 0.085, 90.0),
     # 3. RAIL (Dedicated Electric Freight Corridor: 55-75 km/h commercial avg)
     ("PORT_JEBEL_ALI", "ETIHAD_DEPOT", "RAIL", 55.0, 0.040, 25.0),
     ("ETIHAD_DEPOT", "AL_FAYA_YARD", "RAIL", 65.0, 0.040, 25.0),
     ("AL_FAYA_YARD", "GHUWEIFAT_BORDER", "RAIL", 75.0, 0.040, 25.0),
-    ("GHUWEIFAT_BORDER", "HARADH_JUNCTION", "RAIL", 75.0, 0.040, 25.0),
+    ("GHUWEIFAT_BORDER", "AL_BATHA_PI_HUB", "RAIL", 55.0, 0.040, 25.0),
+    ("AL_BATHA_PI_HUB", "HARADH_JUNCTION", "RAIL", 75.0, 0.040, 25.0),
     ("HARADH_JUNCTION", "DEST_RIYADH", "RAIL", 75.0, 0.040, 25.0),
     # 4. AIR (VTOL Cargo Drones & Wide-Body Trans-Peninsular Freighters)
     ("PORT_JEBEL_ALI", "DWC_SKYPORT", "AIR", 140.0, 0.550, 420.0),
@@ -159,20 +171,24 @@ class CommercialCorridorGraph:
         self.corridors = COMMERCIAL_CORRIDORS
 
     def get_legacy_vs_orcadel_benchmark(self, payload_tons: float = 20.0) -> Dict[str, Any]:
+        scale = payload_tons / 20.0
+        legacy_cost = round(3400.0 * scale, 2)
+        orcadel_cost = round(1631.0 * scale, 2)
+        dollars_saved = round(legacy_cost - orcadel_cost, 2)
         return {
             "corridor_km": 950.0,
             "payload_tons": payload_tons,
             "legacy_ftl": {
                 "transit_hours": 54.5,
                 "dwell_hours": 32.0,
-                "total_cost_usd": 3400.0,
+                "total_cost_usd": legacy_cost,
                 "cost_per_ton_mile": 0.288,
                 "deadhead_pct": 24.6,
             },
             "orcadel_pi": {
                 "transit_hours": 11.2,
                 "dwell_hours": 0.0,
-                "total_cost_usd": 1631.0,
+                "total_cost_usd": orcadel_cost,
                 "cost_per_ton_mile": 0.138,
                 "deadhead_pct": 3.8,
                 "platoon_fuel_cut_pct": 8.4,
@@ -180,7 +196,7 @@ class CommercialCorridorGraph:
             },
             "net_savings": {
                 "cost_reduction_pct": 52.0,
-                "dollars_saved": 1769.0,
+                "dollars_saved": dollars_saved,
                 "time_reduction_pct": 79.4,
                 "hours_saved": 43.3,
             },

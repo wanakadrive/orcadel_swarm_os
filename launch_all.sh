@@ -19,7 +19,7 @@ elif [ -d "$HOME/Projects/rovect_swarm_os/venv" ]; then
     source "$HOME/Projects/rovect_swarm_os/venv/bin/activate"
 fi
 
-export PYTHONPATH="$ORCADEL_ROOT:$ORCADEL_ROOT/rovect_core:$PYTHONPATH"
+export PYTHONPATH="$ORCADEL_ROOT:${PYTHONPATH:-}"
 
 cleanup() {
     echo ""
@@ -46,8 +46,8 @@ echo "[LAUNCHER] Starting Orcadel Engine on http://localhost:8000..."
 python3 -m uvicorn server:app --host 0.0.0.0 --port 8000 &
 SERVER_PID=$!
 
-for i in {1..10}; do
-    if nc -z localhost 8000 2>/dev/null; then
+for i in {1..20}; do
+    if python3 -c "import socket; s=socket.socket(); s.settimeout(0.2); s.connect(('127.0.0.1', 8000)); s.close()" 2>/dev/null; then
         echo "[LAUNCHER] Server active on port 8000!"
         break
     fi

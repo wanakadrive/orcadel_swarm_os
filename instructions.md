@@ -1,8 +1,5 @@
-Save this as ~/Projects/rovect_swarm_os/ORCADEL_TECH_ARCHITECTURE.md (or use it
-to replace SWARM_OS_EXPLAINED.md). It documents every layer, algorithm,
-equation, benchmark, and file currently running in the Orcadel prototype.
+In logistics engineering and deep-tech mobility research, this exact architecture is known as a Hyperconnected Physical Internet (PI) Orchestration Engine powered by Dynamic Directional Routing (DIR) and Dynamic Adaptive Consolidation (DAC) (a paradigm pioneered by Prof. Benoit Montreuil at the Georgia Tech Physical Internet Center), coupled with Formal Edge Safety Filters (Control Barrier Functions & Kalman Kinematics).
 
-FILE: ORCADEL_TECH_ARCHITECTURE.md
 
 # ORCADEL: AUTONOMOUS PHYSICAL INTERNET ORCHESTRATION ENGINE
 ## Master Technical Architecture, Algorithmic Stack & Operational Reference
@@ -57,7 +54,7 @@ Orcadel intentionally **decouples macro-network routing from micro-vehicle safet
 ┌───────────────────────────────────────────▼────────────────────────────────────────────┐
 │             LAYER 2: MOBILITY SIMULATION & SUMO BRIDGE (orcadel_sumo/)                 │
 │  • Exports SUMO-compliant .nod.xml & .edg.xml network topology (network.py)            │
-│  • Simulates 20 Cargo-DNA packets, roadblock queues, & dynamic reroutes (sim_bridge.py)│
+│  • Simulates DAC-partitioned Cargo-DNA packets, roadblock queues, & dynamic reroutes    │
 └───────────────────────────────────────────▲────────────────────────────────────────────┘
                                             │
 ┌───────────────────────────────────────────▼────────────────────────────────────────────┐
@@ -72,9 +69,10 @@ Orcadel intentionally **decouples macro-network routing from micro-vehicle safet
 4.1 Real-World Corridor Topology (orcadel_core/multi_modal_city.py)
 
 Rather than using fictional grids, the topology is anchored to a 950 km
-commercial trade artery from DP World Jebel Ali Port (UAE) through Abu Dhabi and
-the Al Batha Saudi Border to SAR Riyadh Dry Port (Saudi Arabia) across 12
-physical hubs and 15 cross-domain corridors.
+commercial trade artery from DP World Jebel Ali Port (UAE) through Abu Dhabi,
+the Al Batha PI Cross-Dock Hub (UAE/Saudi Border), and Haradh Junction to
+SAR Riyadh Dry Port (Saudi Arabia) across 13 physical hubs and 17 cross-domain
+corridors.
 
   - Dynamic Distance Calculation: Corridor lengths are never hardcoded. Every
     segment distance is computed dynamically from real WGS84 latitude/longitude
@@ -203,18 +201,19 @@ rovect_swarm_os/
 ├── launch_all.sh                 # Single-command launcher
 ├── download_tiles.py             # Offline Esri satellite tile pre-fetcher (137 tiles)
 ├── server.py                     # FastAPI WebSocket streamer & local tile cache proxy
-├── ORCADEL_TECH_ARCHITECTURE.md  # Technical & mathematical reference (this file)
+├── howtouse.md                   # Quickstart execution instructions
+├── instructions.md               # Technical & mathematical reference (this file)
 │
 ├── orcadel_core/
 │   ├── __init__.py               # Clean package exports
-│   ├── multi_modal_city.py       # Single source of truth: 12 hubs, 15 corridors, benchmark
+│   ├── multi_modal_city.py       # Single source of truth: 13 hubs (incl. PI-Hub), 17 corridors, benchmark
 │   ├── pi_router.py              # DIR + DAC + Wardrop Capacity Router (< 0.1ms CPU)
 │   └── liquid_platooning.py      # Edge physics: CBF mass barrier, LTC/RK4, & 4-state EKF
 │
 ├── orcadel_sumo/
 │   ├── __init__.py               # Package marker
 │   ├── network.py                # Exports SUMO .nod.xml & .edg.xml from multi_modal_city.py
-│   └── sim_bridge.py             # Steps 20 Cargo-DNA packets, traffic queues & detours
+│   └── sim_bridge.py             # Steps DAC Cargo-DNA packets, traffic queues, CBF/EKF & detours
 │
 └── web/
     ├── index.html                # CesiumJS HUD, variable triggers, camera presets, benchmark

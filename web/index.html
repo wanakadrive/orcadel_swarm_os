@@ -17,7 +17,7 @@
   <div id="cesiumContainer" class="absolute inset-0 w-full h-full"></div>
 
   <!-- FLOATING TOP FLIGHT-DECK -->
-  <header class="absolute top-4 left-4 right-4 h-16 glass-panel rounded-2xl px-6 flex items-center justify-between border border-slate-700/60 z-30 shadow-2xl">
+  <header class="absolute top-4 left-4 right-4 min-h-16 glass-panel rounded-2xl px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 border border-slate-700/60 z-30 shadow-2xl">
     <div class="flex items-center space-x-3.5">
       <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-400/30 flex items-center justify-center text-cyan-400 font-black text-lg">
         Ω
@@ -29,7 +29,7 @@
             DIR + DAC PHYSICAL INTERNET ROUTER
           </span>
         </div>
-        <p class="text-[11px] text-slate-400">Jebel Ali Port ➔ E11 Highway ➔ Etihad Rail ➔ DWC Airport ➔ Riyadh (950 km)</p>
+        <p class="text-[11px] text-slate-400">Jebel Ali Port ➔ E11/E611 Highway ➔ Etihad/SAR Rail ➔ DWC Skyport ➔ Riyadh (950 km)</p>
       </div>
     </div>
 
@@ -42,24 +42,25 @@
       <button id="btn-block-port" onclick="toggleBlock('PORT')" class="px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-900/90 text-slate-300 hover:text-white font-bold transition-all flex items-center space-x-1.5 shadow-lg">
         <span>🚢 CANAL QUEUE</span>
       </button>
+      <button id="btn-block-rail" onclick="toggleBlock('RAIL')" class="px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-900/90 text-slate-300 hover:text-white font-bold transition-all flex items-center space-x-1.5 shadow-lg">
+        <span>🚆 RAIL HAZARD</span>
+      </button>
       <button onclick="clearBlocks()" class="px-2.5 py-1.5 rounded-xl border border-slate-800 bg-slate-900 text-slate-400 hover:text-white text-[10px]">
-        CLEAR VARIABLES
+        CLEAR
       </button>
     </div>
 
-    <!-- CAMERA PRESETS -->
-    <div class="flex items-center space-x-2 font-mono text-xs">
-      <div class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800">
-        <span class="text-slate-400 px-2 text-[10px] font-bold">FLY:</span>
-        <button onclick="flyCamera('global')" class="px-2.5 py-0.5 rounded text-[10px] font-bold text-emerald-400 hover:text-white">GLOBAL ARTERY</button>
-        <button onclick="flyCamera('platoon')" class="px-2.5 py-0.5 rounded text-[10px] font-bold text-cyan-400 hover:text-white">E11 PLATOON</button>
-        <button onclick="flyCamera('port')" class="px-2.5 py-0.5 rounded text-[10px] font-bold text-amber-400 hover:text-white">JEBEL ALI</button>
-        <button onclick="flyCamera('rail')" class="px-2.5 py-0.5 rounded text-[10px] font-bold text-yellow-400 hover:text-white">ETIHAD RAIL</button>
-        <button onclick="flyCamera('dwc')" class="px-2.5 py-0.5 rounded text-[10px] font-bold text-purple-400 hover:text-white">DWC AIR CARGO</button>
+    <!-- DAC LOAD MANIFESTS & RE-DISPATCH -->
+    <div class="flex items-center space-x-2 font-mono">
+      <div class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800 space-x-1">
+        <span class="text-slate-400 px-2 text-[10px] font-bold">DAC LOAD:</span>
+        <button id="btn-manifest-MIXED" onclick="setManifest('MIXED')" class="px-2 py-1 rounded-lg text-[10px] font-bold text-cyan-300 hover:text-white transition-all">69t MIXED</button>
+        <button id="btn-manifest-URGENT" onclick="setManifest('URGENT')" class="px-2 py-1 rounded-lg text-[10px] font-bold text-purple-300 hover:text-white transition-all">12t URGENT</button>
+        <button id="btn-manifest-STEEL" onclick="setManifest('STEEL')" class="px-2 py-1 rounded-lg text-[10px] font-bold text-amber-300 hover:text-white transition-all">80t STEEL</button>
       </div>
 
       <button onclick="resetSimulation()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-black text-xs hover:brightness-110 shadow-lg shadow-emerald-500/20 active:scale-95 transition-all">
-        RESET 20 PKTS
+        RE-DISPATCH
       </button>
     </div>
   </header>
@@ -71,13 +72,59 @@
       <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">LIVE CARGO DNA ROUTING DECISION:</span>
     </div>
     <p id="ui-decision-reason" class="text-[11px] text-slate-200 leading-snug">
-      DIR+DAC Router: Balancing Urgent Air, E11 Platoons, Etihad Rail & Sea Feeders.
+      DIR+DAC Router: Balancing Urgent Air, E11 Platoons, Etihad Rail &amp; Sea Feeders.
     </p>
   </div>
 
-  <!-- BOTTOM FOOTER: GROUNDED BENCHMARK & COMPUTE EFFICIENCY (NO TRANSACTION COUNTER) -->
-  <footer class="absolute bottom-4 left-4 right-4 h-16 glass-panel rounded-2xl px-6 flex items-center justify-between font-mono text-xs z-30 border border-slate-700/60 shadow-2xl">
-    <div class="flex items-center space-x-8">
+  <!-- RIGHT PANEL: CAMERA PRESETS & EDGE SAFETY PHYSICS (CBF / LTC / EKF) -->
+  <aside class="absolute top-24 right-4 z-20 flex flex-col items-end space-y-2.5 font-mono text-xs">
+    <!-- Camera Vantages -->
+    <div class="glass-panel rounded-xl p-1.5 border border-slate-700/60 flex items-center space-x-1 shadow-xl">
+      <span class="text-slate-400 px-2 text-[10px] font-bold uppercase">CAM:</span>
+      <button id="btn-cam-global" onclick="flyCamera('global')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition-all">CORRIDOR</button>
+      <button id="btn-cam-port" onclick="flyCamera('port')" class="px-2 py-1 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white transition-all">JEBEL ALI</button>
+      <button id="btn-cam-platoon" onclick="flyCamera('platoon')" class="px-2 py-1 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white transition-all">E11 PLATOON</button>
+      <button id="btn-cam-rail" onclick="flyCamera('rail')" class="px-2 py-1 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white transition-all">RAIL YARD</button>
+      <button id="btn-cam-pihub" onclick="flyCamera('pihub')" class="px-2 py-1 rounded-lg text-[10px] font-bold text-emerald-300 hover:text-white transition-all">PI-HUB</button>
+      <button id="btn-cam-dwc" onclick="flyCamera('dwc')" class="px-2 py-1 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white transition-all">DWC AIR</button>
+    </div>
+
+    <!-- Edge Physics & Synchromodal Telemetry -->
+    <div class="glass-panel rounded-xl px-3.5 py-2.5 border border-slate-700/60 w-72 shadow-xl space-y-1.5 text-[10px]">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-1">
+        <span class="font-bold text-emerald-400 uppercase tracking-wider">EDGE SAFETY &amp; SYNCHROMODAL</span>
+        <span id="ui-cbf-badge" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">CBF SAFE</span>
+      </div>
+      <div class="flex justify-between text-slate-300">
+        <span>LTC ODE τ_eff (RK4):</span>
+        <b id="ui-tau-eff" class="text-cyan-300">0.068s</b>
+      </div>
+      <div class="flex justify-between text-slate-300">
+        <span>CBF Barrier h(x) / Gap:</span>
+        <b id="ui-cbf-gap" class="text-emerald-300">+0.40m / 1.20m</b>
+      </div>
+      <div class="flex justify-between text-slate-300">
+        <span>Drafting Drag Cut:</span>
+        <b id="ui-drag-cut" class="text-emerald-300">-20.7%</b>
+      </div>
+      <div class="flex justify-between text-slate-300">
+        <span>4-State EKF Latch:</span>
+        <b id="ui-ekf-latch" class="text-amber-300">0.18m (TRACKING)</b>
+      </div>
+      <div class="flex justify-between text-slate-300">
+        <span>PI-Hub Merge / Split:</span>
+        <b id="ui-pihub-ops" class="text-emerald-300">0 merged • 0 split</b>
+      </div>
+      <div class="flex justify-between text-slate-300 border-t border-slate-800 pt-1">
+        <span>Live Cost / CO₂:</span>
+        <b id="ui-manifest-cost" class="text-white">--</b>
+      </div>
+    </div>
+  </aside>
+
+  <!-- BOTTOM FOOTER: GROUNDED BENCHMARK & COMPUTE EFFICIENCY -->
+  <footer class="absolute bottom-4 left-4 right-4 min-h-16 glass-panel rounded-2xl px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 font-mono text-xs z-30 border border-slate-700/60 shadow-2xl">
+    <div class="flex flex-wrap items-center gap-6">
       <div class="flex flex-col">
         <span class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">LEGACY FTL OPERATORS (20t, 950km):</span>
         <span class="text-red-400 font-extrabold text-xs">54.5h (32.0h Border/Dwell) • $3,400 ($0.29/ton-mi) • 24.6% Deadhead</span>
@@ -96,10 +143,10 @@
     </div>
 
     <!-- Lean Compute & Fill Rate Metrics -->
-    <div class="flex items-center space-x-6 text-[11px] text-slate-400">
+    <div class="flex items-center space-x-5 text-[11px] text-slate-400">
       <div>CPU ROUTER: <b id="ui-cpu-ms" class="text-cyan-400">0.06 ms (ZERO GPU)</b></div>
-      <div>FILL RATE (DAC): <b class="text-emerald-400">81.4%</b></div>
-      <div>CONVERGED: <b id="ui-assembled" class="text-white">0 / 20 PACKETS</b></div>
+      <div>FILL RATE (DAC): <b id="ui-fill-rate" class="text-emerald-400">100.0%</b></div>
+      <div>CONVERGED: <b id="ui-assembled" class="text-white">0 / 16 UNITS</b></div>
     </div>
   </footer>
 

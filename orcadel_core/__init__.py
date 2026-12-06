@@ -1,5 +1,5 @@
 """
-Orcadel Core Engine: Lean Physical Internet Orchestration (DIR + DAC).
+Orcadel Core Engine: Lean Physical Internet Orchestration (DIR + DAC) & Edge Safety Physics.
 """
 
 __version__ = "2.0.0-lean-pi"
@@ -10,7 +10,19 @@ from .multi_modal_city import (
     haversine_km,
     CommercialCorridorGraph,
 )
-from .pi_router import PhysicalInternetRouter, CARGO_DNA
+from .pi_router import (
+    PhysicalInternetRouter,
+    DynamicAdaptiveConsolidator,
+    ShipmentLot,
+    CARGO_DNA,
+    CORRIDOR_CAPACITIES,
+)
+from .liquid_platooning import (
+    ContinuousLiquidNetwork,
+    ControlBarrierFunction,
+    KineticTransshipmentEKF,
+    PlatoonController,
+)
 
 __all__ = [
     "COMMERCIAL_HUBS",
@@ -18,5 +30,12 @@ __all__ = [
     "haversine_km",
     "CommercialCorridorGraph",
     "PhysicalInternetRouter",
+    "DynamicAdaptiveConsolidator",
+    "ShipmentLot",
     "CARGO_DNA",
+    "CORRIDOR_CAPACITIES",
+    "ContinuousLiquidNetwork",
+    "ControlBarrierFunction",
+    "KineticTransshipmentEKF",
+    "PlatoonController",
 ]
